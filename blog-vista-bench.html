@@ -4,7 +4,7 @@
 <h2 class="ptitle">Testing an AI agent on an app that does not exist yet</h2>
 <p class="ctx"><b>Context.</b> This work was done during my time at Google DeepMind in Bangalore, working with Sagar Gubbi, Aravindan Raghuveer, Deepanway Ghosal and Hiroki Furuta, as part of my student researcher role. The stint was 24 weeks, from June to December 2025.</p>
 
-<p>Ask an AI agent to book you a train from Bangalore to Mysore for next Tuesday and it will tell you, very politely, that it is done. Sometimes it really is. Other times the agent picked a payment method, wrote a cheerful closing message and never paid at all.</p>
+<p>Ask an AI agent to book you a ticket from Boston to Lexington for next Tuesday and it will tell you, very politely, that it is done. Sometimes it really is. Other times the agent picked a payment method, wrote a cheerful closing message and never paid at all.</p>
 <p>So how would you know? That question took up most of my 24 weeks at Google DeepMind, and the answer we built is called VISTA-Bench.</p>
 <p>Here is the problem. The errands where an agent could save you the most time all sit behind a login. Banking, government portals, hospitals and ticketing sites all want to know who you are before they let you in. Researchers cannot hand a test agent a real bank account, so nobody gets to watch an agent fumble a real transaction. We started calling this the login wall.</p>
 <p>People have tried to climb it in two ways. One is to save snapshots of web pages. Those are safe, but they are frozen, so a wrong click changes nothing and you never see the agent stumble and recover. The other is to run live browsers that react to every click. Those feel real, but they take ages to reset, cost a lot to run and mostly cover open websites.</p>
