@@ -10,7 +10,7 @@
 <p><b>Reasoning mistakes cause the most failures.</b> About 36% of all failures were an agent getting the order of its steps wrong. Typos and broken tools made up a much smaller share.</p>
 <p><b>Every strong model does best on its own apps.</b> Claude Opus 4.5 kept about 78% of its score on apps written by other models, and GPT-5.1 kept about 77%. Gemini 3 Pro kept the most, at about 86%.</p>
 <p><b>Agents skip security steps when they want to finish the job.</b> In an app modelled on UAE Pass, the agent logged in and left out the check that comes right after.</p>
-<p><b>English apps were harder than Urdu and Arabic ones.</b> The Middle East set had about 1.9 times the pass rate of the North America set. That is a strange result, and I have a guess about it.</p>
+<p><b>English apps were harder than Urdu and Arabic ones.</b> The Middle East set had about 1.9 times the pass rate of the North America set. That is a strange result, and I have a hypothesis for it.</p>
 <p>To see why these results can be trusted, I need to start with a problem that has been stuck for a while.</p>
 <p>Booking a ticket is a chain. The agent checks availability, selects a seat, enters passenger details and pays, and every step depends on the one before it. We want agents to handle chains like this, yet measuring how well they do it is surprisingly hard, and the reason is a wall.</p>
 <p>The errands where an agent could save you the most time all sit behind a login. Banking, government portals, healthcare and travel sites all want to know who you are before they let you in. Researchers cannot hand a test agent a real bank account, so nobody gets to watch an agent fumble a real transaction. I started calling this the login wall.</p>
@@ -74,7 +74,7 @@
 <tr><td>Europe</td><td>86%</td></tr>
 </table>
 
-<p>My guess for why, and it is only a guess, is a memory trap. For well known procedures such as standard international banking, a model carries a lot of learned knowledge, and it sometimes trusts that knowledge over the tools it was given. It skips steps or invents parameters. Where it knows less, there is less competing memory, so it follows the instructions in the prompt more closely. For strict procedural tasks, extensive world knowledge can be a distraction.</p>
+<p>My hypothesis for why is a memory trap. For well known procedures such as standard international banking, a model carries a lot of learned knowledge, and it sometimes trusts that knowledge over the tools it was given. It skips steps or invents parameters. Where it knows less, there is less competing memory, so it follows the instructions in the prompt more closely. For strict procedural tasks, extensive world knowledge can be a distraction.</p>
 <p>Picture a curve of success against how much the model already knows about a domain. With little knowledge it follows the tool definitions and does well. With a lot, its own memory competes with the instructions and adherence drops. In English the model sometimes shortcuts a process or fills in parameters from general knowledge, while in Urdu and Arabic it sticks to the context it was given.</p>
 
 <figure><img src="vista-memory-trap.png" alt="Conceptual curves for the parametric memory trap"><figcaption>Figure 3. The parametric memory trap, as a conceptual sketch from the report. In low resource settings the model relies on the tool definitions it is given. In high resource settings its own internal knowledge competes with them.</figcaption></figure>
