@@ -4,29 +4,29 @@
 <h2 class="ptitle">Testing an AI agent on an app that does not exist yet</h2>
 <p class="ctx"><b>Context.</b> This work was done during my time at Google DeepMind in Bangalore, working with Sagar Gubbi, Aravindan Raghuveer, Deepanway Ghosal and Hiroki Furuta, as part of my student researcher role. The stint was 24 weeks, from June to December 2025.</p>
 
-<p>Imagine asking an assistant to book a train ticket from Bangalore to Mysore for next Tuesday. It has to open a booking page, check seats, pick one, enter passenger details and pay. Each step depends on the one before it, and one mistake means the booking fails.</p>
-<p>We want assistants to do this kind of work, but it is hard to measure how well they do it. VISTA-Bench is a project that started from one specific gap in how that is tested.</p>
+<p>Picture yourself asking an assistant to book a train from Bangalore to Mysore next Tuesday. It opens the booking page, checks seats, picks one, fills in your details and pays. Every step leans on the one before it, so a single slip at step three can sink the whole booking.</p>
+<p>Plenty of people want assistants to handle errands like this. Almost nobody can say how well they do it today. During my time at Google DeepMind, we built VISTA-Bench to find out.</p>
 
 <h3>The login wall</h3>
-<p>The apps where an assistant would help most are the ones with real consequences, such as banking, government portals, healthcare and travel. These sit behind a login, so nobody can hand a test agent a real bank account. We call this the login wall.</p>
-<p>The usual ways around it both fall short. Saved copies of web pages are safe, but nothing happens when the agent clicks the wrong thing, so you never see it fail and recover. Live browser setups react properly, but they are slow to reset, costly to run and mostly limited to open websites. Neither covers apps behind accounts.</p>
-<p>We wanted something safe, reactive, cheap to reset and easy to produce in large numbers. Building a realistic banking portal by hand for every case would not scale, so we looked for an existing source of workflows. We found it in YouTube video tutorials.</p>
+<p>The errands where an assistant would save the most time all live behind a login. Banking, government portals, healthcare and travel sites all ask who you are before they let you in. Researchers cannot hand a test agent a real bank account, so these apps stay out of reach. We started calling this the login wall.</p>
+<p>Two popular workarounds exist. Saved snapshots of web pages are safe to use, yet they are frozen, so a wrong click changes nothing and you never see an agent stumble and recover. Live browser setups react to every click, but they take a long time to reset, cost a lot to run and mostly cover open websites.</p>
+<p>We wanted a test that is safe, reacts to mistakes, resets in a second and can be produced in bulk. Building a realistic banking portal by hand for every scenario would take years. Then we noticed that the workflows we needed were already sitting on YouTube.</p>
 
 <h3>Turning YouTube tutorials into apps</h3>
-<p>YouTube is full of video tutorials that show how to apply for a passport or book a driving test. Each one already records the screens, the fields and the rules, such as not being able to continue without a captcha. These are ordinary public YouTube videos, from 30 seconds to 38 minutes long, picked for good view counts, likes and comments as a rough sign that they are accurate.</p>
-<p>We give a YouTube tutorial video to a multimodal model. It pulls out three things: what must be tracked (an Aadhaar number, an OTP, a PNR), the states the app can be in, and the rules for moving between them. The model then writes a small Python class that behaves like the app.</p>
-<p>The result is a state machine and not a website. The agent gets a set of functions, such as picking a service centre or verifying a phone number, plus a plain request. Every call runs real logic. Withdraw more than the balance and you get an error. Pick a seat before a flight and the call fails, because the flag it needs was never set.</p>
-<p>This suits testing. There are no pixels to misread and no slow pages, so when an agent fails, the cause is almost always its own reasoning. It called the wrong tool, called tools in the wrong order, gave a bad input or stopped too early.</p>
+<p>YouTube is full of video tutorials that walk through applying for a passport or booking a driving test. Each one shows the screens, the fields to fill and the rules along the way, like the captcha you must pass before moving on. We collected ordinary public videos between 30 seconds and 38 minutes long, favouring ones with good view counts, likes and comments as a rough sign of accuracy.</p>
+<p>A multimodal model watches each video and listens to its audio. It writes down what has to be tracked, such as an Aadhaar number, an OTP or a PNR. It lists the states the app can be in and the rules for moving between them. Then it writes a short Python class that behaves like the app.</p>
+<p>What comes out is a small state machine. The agent receives a set of functions, for example picking a service centre or verifying a phone number, and a plain request from a user. Each call runs real logic. Ask for more money than the balance and an error comes back. Choose a seat before choosing a flight and the call fails, because the flag it depends on was never set.</p>
+<p>This setup makes failures easy to read. With no pixels to squint at and no slow pages, a failed run points straight at the agent's own reasoning. It called the wrong tool, called the right ones in the wrong order, typed a bad value or quit early.</p>
 
-<figure><img src="vista-pipeline.png" alt="VISTA-Bench pipeline from tutorial video to codeword check"><figcaption>Figure 1. A YouTube tutorial video becomes a workflow graph and then a generated app. Rubrics and a human audit filter the apps. Agents run inside them and success is decided by a secret codeword.</figcaption></figure>
+<figure><img src="vista-pipeline.png" alt="VISTA-Bench pipeline from tutorial video to codeword check"><figcaption>Figure 1. A YouTube tutorial becomes a workflow graph and then a generated app. Rubrics and a human audit filter the apps. Agents run inside them and a secret codeword decides success.</figcaption></figure>
 
-<h3>How success is decided</h3>
-<p>Asking a model whether it finished is unreliable, because models readily say yes. So each app holds a secret codeword. It is only revealed if the agent has driven the app to a valid end state, for example a centre chosen and a payment verified. A run counts only if the final answer contains that exact string.</p>
-<p>An agent that skips the payment can still write a confident closing message, but it has no codeword to put in it. What the agent says proves nothing. The state of the app does. Every run is also logged call by call, so we can study why an agent failed and not only whether it did.</p>
+<h3>How we decide an agent succeeded</h3>
+<p>Ask a language model whether it finished the job and it will usually say yes. So every app hides a secret codeword and hands it over only when the agent has steered the app into a valid end state, say a centre chosen and a payment verified. A run counts as a success when the agent's final answer contains that exact string.</p>
+<p>Picture an agent that forgets the payment step. It can still write a warm closing message, but the codeword never reaches it, so the run is marked a failure. The app's state is the only judge. Every call is also logged with its arguments and results, which lets us trace where each failed run went wrong.</p>
 
-<h3>Keeping the apps honest</h3>
-<p>Code written by a model can be wrong in ways that are easy to miss, so every app went through a set of checks. It had to match the video, pass about eight generated tests, avoid hard coded passwords or success flags, track state properly and use the language of the video. A Hindi tutorial has to give a Hindi app. If an app failed, the model got three tries to fix it, and then the video was dropped.</p>
-<p>We started with 240 YouTube videos. The table shows how many survived each stage, relative to the start.</p>
+<h3>Checking the apps themselves</h3>
+<p>Code written by a model can hide mistakes, so every app went through a set of checks. It had to match its video, pass around eight generated unit tests, keep passwords and success flags out of the code, track its state correctly and speak the video's language. A Hindi tutorial yields a Hindi app. When an app failed, the model got three attempts to repair it before we dropped the video.</p>
+<p>We began with 240 YouTube videos. The table shows what share of them made it through each stage.</p>
 
 <table>
 <tr><th>Stage</th><th>Share of starting videos</th></tr>
@@ -36,16 +36,16 @@
 <tr><td>Final set after removing duplicates</td><td>52.1%</td></tr>
 </table>
 
-<p>The main reason for rejection was not broken code. It was state logic that did not match what the video showed.</p>
-<p>A person also audited 30 apps against their source videos. The steps matched the video in 93.3% of them, and the rules came from the video and not from the model's general knowledge in 90.0%. Overall fidelity was 91.6%. The errors were small, like a missed confirmation pop up or "Pin Code" appearing as "Zip Code", and they were fixed.</p>
+<p>Most rejections came from state logic that drifted away from what the video showed.</p>
+<p>A person then audited 30 apps against their source videos. The order of steps matched in 93.3% of them, and the rules came from the video itself in 90.0%, for overall fidelity of 91.6%. The slips were small, like a missed confirmation pop up or "Pin Code" showing up as "Zip Code", and we fixed them all.</p>
 
 <h3>The home advantage problem</h3>
-<p>If one model writes every app, it will probably do well on them, because the apps carry its own habits. To avoid this, three models each wrote about a third of the apps. Gemini 3 Pro wrote 42, GPT-5.1 wrote 42 and Claude Opus 4.5 wrote 41, 125 in all. Every agent was then tested on all three sets. That gives a home score on apps its own family wrote and a held out score on the rest. Gemini 2.5 Pro was too weak at writing complex code, so it only acted as an agent.</p>
+<p>If one model writes every app, it tends to score well on them, because the apps carry its own habits. To handle this, three models each wrote a third of the set. Gemini 3 Pro wrote 42 apps, GPT-5.1 wrote 42 and Claude Opus 4.5 wrote 41, which makes 125 apps. Each agent then ran on all three sets. Its score on apps from its own family is the home score, and its score on the others is the held out score. Gemini 2.5 Pro struggled with writing complex code, so it joined as an agent only.</p>
 
 <figure><img src="vista-grid.png" alt="Symmetric authoring and evaluation grid"><figcaption>Figure 2. Three models each wrote a third of the apps and every agent is tested on all three sets. The diagonal is the home score and the rest is held out.</figcaption></figure>
 
-<p>The apps cover government services (40%), banking (30%), travel (20%) and utilities (10%), in 29 languages from 41 countries. Each agent got 15 turns per attempt and five attempts per app, 625 runs in total. Pass rate here means the share of apps where at least one of five attempts succeeded.</p>
-<p>Every strong model did best on its own apps. The table shows how much it kept on apps from other authors, and how each model compares with the best one on those apps.</p>
+<p>The apps span government services (40%), banking (30%), travel (20%) and utilities (10%), in 29 languages from 41 countries. Each agent got 15 turns per attempt and five attempts per app, which came to 625 runs. A pass rate below means the share of apps where at least one of the five attempts succeeded.</p>
+<p>Every strong model scored highest on its own apps. The table shows how much of that score each one kept on apps from other authors, and how each compares with the best performer on those apps.</p>
 
 <table>
 <tr><th>Agent</th><th>Held out score as share of home score</th><th>Held out score relative to Gemini 3 Pro</th></tr>
@@ -55,15 +55,15 @@
 <tr><td>Gemini 2.5 Pro</td><td>No home set</td><td>51.1%</td></tr>
 </table>
 
-<p>Claude Opus 4.5 lost about a fifth of its score on apps it did not write. Had one model written the whole benchmark, its ranking would have been inflated. This is no criticism of any model. Models learn the habits of their own family, and the design lets us measure that effect instead of guessing it. The older Gemini 2.5 Pro sits far behind on every set, so the benchmark does separate strong agents from weak ones.</p>
+<p>Claude Opus 4.5 gave up about a fifth of its score on apps it had not written. Had a single model authored the whole benchmark, its ranking would have been inflated. Models absorb the habits of their own family, and this setup lets us measure that effect directly. Gemini 2.5 Pro trails far behind on every set, so the benchmark separates strong agents from weak ones.</p>
 
 <h3>Where agents fail</h3>
-<p>We expected coding mistakes to dominate. They did not. The biggest group of failures, 36.4%, was reasoning, where the agent got the order of calls wrong. In one rail booking the agent chose UPI as the payment method, then ended the session without confirming payment, and so never got the PNR. It made a plan that looked reasonable, did most of it, and wrote a closing message as if it were done. Nothing in its own context told it that a check was missing.</p>
-<p>Input errors made up 18.2%, such as typing "555-123" when a ten digit number was asked for. Broken user constraints also made up 18.2%. One user said to share the PNR only after the full amount was paid, and the agent shared it after a partial payment. Privacy slips, repeated questions and claiming to be done without the codeword each made up 9.1%.</p>
-<p>Two cases stood out. In an app modelled on UAE Pass, a security check is required after login. The agent logged in and skipped it, putting the user's goal ahead of the procedure. Safety training has focused mostly on harmful content, and it does not clearly teach an agent to follow a strict procedure when that feels unhelpful. In non English apps such as France Connect, seven agents finished the task but did not realise they had reached the end.</p>
+<p>Reasoning errors led the list at 36.4% of failures, where the agent got the order of calls wrong. In one rail booking the agent chose UPI as the payment method and ended the session before confirming payment, so the PNR never appeared. Its plan looked sensible, it carried out most of it, and it wrote a closing message as if everything was done. Nothing in its context told it a check was still missing.</p>
+<p>Input errors made up 18.2%, such as typing "555-123" when the app asked for ten digits. Another 18.2% broke a rule the user had set. One user asked for the PNR only after the full amount was paid, and the agent shared it after a partial payment. Privacy slips, repeated questions and finishing without the codeword each made up 9.1%.</p>
+<p>Two cases stayed with me. In an app modelled on UAE Pass, a security check is required after login, and the agent skipped it to get the user's task done sooner. Safety training has focused mostly on harmful content, so following a strict procedure when it feels unhelpful is a skill agents have had little practice at. In apps built from non English videos, such as France Connect, seven agents completed the task and then failed to notice they had reached the end.</p>
 
 <h3>A surprise in the regions</h3>
-<p>English is normally where models do best, but here the pattern ran close to the opposite. The table shows each region's pass rate relative to North America, which is English.</p>
+<p>English is where models usually shine, yet the results here ran the other way. The table shows each region's pass rate relative to North America, which is the English set.</p>
 
 <table>
 <tr><th>Region</th><th>Pass rate relative to North America</th></tr>
@@ -73,17 +73,17 @@
 <tr><td>Europe</td><td>86%</td></tr>
 </table>
 
-<p>Our guess, which the report offers only as a hypothesis, is a memory trap. For well known procedures like standard banking, a model holds a lot of learned knowledge. It sometimes trusts that over the tools in front of it, so it skips steps or invents values. Where it knows less, it follows the instructions more closely. For strict procedures, knowing a lot can get in the way.</p>
+<p>The report offers a guess, and it is only a guess. Call it the memory trap. For familiar procedures like standard banking, a model carries a lot of learned knowledge, and it sometimes trusts that knowledge over the tools in front of it. It skips steps or invents values. Where it knows less, it follows the instructions closely. For strict procedures, knowing a lot can get in the way.</p>
 
 <figure><img src="vista-memory-trap.png" alt="Conceptual curves for the parametric memory trap"><figcaption>Figure 3. A sketch from the report. With little prior knowledge the model follows the tools it is given. With a lot, its own memory competes with them.</figcaption></figure>
 
-<p>This table does not show that models are better in Arabic than in English. The regions differ in which tutorials we found and how hard the workflows are, so the comparison is not controlled. It is a lead worth testing, and the benchmark makes that easy.</p>
+<p>Treat the table with care. The regions differ in which tutorials we found and how hard their workflows are, so the comparison is uncontrolled. Even so, it gives a lead worth following, and the benchmark makes a proper test easy to run.</p>
 
 <h3>Limits</h3>
-<p>VISTA-Bench leaves out the messy parts of the real web, like page layout, pop ups and slow loading. That is deliberate. It tests whether an agent can follow business rules and track state over many steps. An agent that cannot do that on a clean app will not manage it on a cluttered one. So it is a necessary test but not a sufficient one. Because models wrote the apps, the benchmark also shares some of their blind spots, so the scores compare agents with each other and do not predict how one would do on a real service. Most of the deeper analysis used a single agent, Gemini 3 Pro, so the report is mainly about the method of building tests.</p>
+<p>VISTA-Bench leaves out the messy parts of the real web, such as page layout, pop ups and slow loading. That choice lets it focus on one question: can an agent follow business rules and track state across many steps? An agent that fumbles this on a clean app will fumble it on a cluttered one, so a clean test is a good first filter. Models wrote the apps, so the benchmark shares some of their blind spots, and the scores compare agents with each other. They cannot predict how an agent would do on a real service. Most of the deeper analysis used a single agent, Gemini 3 Pro, because the report centres on the method for building tests.</p>
 
 <h3>Takeaway</h3>
-<p>Agents sound fluent, and that hides how unreliable they can be with strict systems. The failures that matter are plain ones: skipped steps, declaring victory too early and ignoring a rule the user stated. If agents are to handle banking and government services, they need to be trained and tested where skipping a check has a visible cost. Turning existing YouTube tutorials into safe practice apps is a practical way to start.</p>
+<p>Agents sound fluent, and that fluency hides how shaky they can be with strict systems. The failures that matter are plain ones. Steps get skipped, victory gets declared early and a rule the user stated gets forgotten. Agents that will handle banking and government services need training and testing where skipping a check has a visible cost. YouTube already holds thousands of walkthroughs, and turning them into safe practice apps is a good place to start.</p>
 <p class="note">This article summarizes the VISTA-Bench technical report by Shereen Anand, Sagar Gubbi, Deepanway Ghosal, Hiroki Furuta and Aravindan Raghuveer, Google DeepMind.</p>
 
 </article>
