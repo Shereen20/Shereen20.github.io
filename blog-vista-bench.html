@@ -12,8 +12,8 @@
 <p>The usual ways around it both fall short. Saved copies of web pages are safe, but nothing happens when the agent clicks the wrong thing, so you never see it fail and recover. Live browser setups react properly, but they are slow to reset, costly to run and mostly limited to open websites. Neither covers apps behind accounts.</p>
 <p>We wanted something safe, reactive, cheap to reset and easy to produce in large numbers. Building a realistic banking portal by hand for every case would not scale, so we looked for an existing source of workflows. We found it in YouTube video tutorials.</p>
 
-<h3>Turning tutorials into apps</h3>
-<p>YouTube is full of video tutorials that show how to apply for a passport or book a driving test. Each one already records the screens, the fields and the rules, such as not being able to continue without a captcha.</p>
+<h3>Turning YouTube tutorials into apps</h3>
+<p>YouTube is full of video tutorials that show how to apply for a passport or book a driving test. Each one already records the screens, the fields and the rules, such as not being able to continue without a captcha. These are ordinary public YouTube videos, from 30 seconds to 38 minutes long, picked for good view counts, likes and comments as a rough sign that they are accurate.</p>
 <p>We give a YouTube tutorial video to a multimodal model. It pulls out three things: what must be tracked (an Aadhaar number, an OTP, a PNR), the states the app can be in, and the rules for moving between them. The model then writes a small Python class that behaves like the app.</p>
 <p>The result is a state machine and not a website. The agent gets a set of functions, such as picking a service centre or verifying a phone number, plus a plain request. Every call runs real logic. Withdraw more than the balance and you get an error. Pick a seat before a flight and the call fails, because the flag it needs was never set.</p>
 <p>This suits testing. There are no pixels to misread and no slow pages, so when an agent fails, the cause is almost always its own reasoning. It called the wrong tool, called tools in the wrong order, gave a bad input or stopped too early.</p>
@@ -83,7 +83,7 @@
 <p>VISTA-Bench leaves out the messy parts of the real web, like page layout, pop ups and slow loading. That is deliberate. It tests whether an agent can follow business rules and track state over many steps. An agent that cannot do that on a clean app will not manage it on a cluttered one. So it is a necessary test but not a sufficient one. Because models wrote the apps, the benchmark also shares some of their blind spots, so the scores compare agents with each other and do not predict how one would do on a real service. Most of the deeper analysis used a single agent, Gemini 3 Pro, so the report is mainly about the method of building tests.</p>
 
 <h3>Takeaway</h3>
-<p>Agents sound fluent, and that hides how unreliable they can be with strict systems. The failures that matter are plain ones: skipped steps, declaring victory too early and ignoring a rule the user stated. If agents are to handle banking and government services, they need to be trained and tested where skipping a check has a visible cost. Turning existing tutorials into safe practice apps is a practical way to start.</p>
+<p>Agents sound fluent, and that hides how unreliable they can be with strict systems. The failures that matter are plain ones: skipped steps, declaring victory too early and ignoring a rule the user stated. If agents are to handle banking and government services, they need to be trained and tested where skipping a check has a visible cost. Turning existing YouTube tutorials into safe practice apps is a practical way to start.</p>
 <p class="note">This article summarizes the VISTA-Bench technical report by Shereen Anand, Sagar Gubbi, Deepanway Ghosal, Hiroki Furuta and Aravindan Raghuveer, Google DeepMind.</p>
 
 </article>
